@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import './Weather.css';
 import search_icon from '../assets/search.png';
 import clear_icon from '../assets/clear.png';
@@ -9,28 +9,29 @@ import snow_icon from '../assets/snow.png';
 import wind_icon from '../assets/wind.png';
 import humidity_icon from '../assets/humidity.png';
 
+const allIcons = {
+  "01d": clear_icon,
+  "01n": clear_icon,
+  "02d": cloud_icon,
+  "02n": cloud_icon,
+  "03d": cloud_icon,
+  "03n": cloud_icon,
+  "04d": drizzle_icon,
+  "04n": drizzle_icon,
+  "09d": rain_icon,
+  "09n": rain_icon,
+  "10d": rain_icon,
+  "10n": rain_icon,
+  "13d": snow_icon,
+  "13n": snow_icon,
+};
+
+
 const Weather = () => {
   const inputRef = useRef();
   const [weatherData, setWeatherData] = useState(false);
 
-  const allIcons = {
-    "01d": clear_icon,
-    "01n": clear_icon,
-    "02d": cloud_icon,
-    "02n": cloud_icon,
-    "03d": cloud_icon,
-    "03n": cloud_icon,
-    "04d": drizzle_icon,
-    "04n": drizzle_icon,
-    "09d": rain_icon,
-    "09n": rain_icon,
-    "10d": rain_icon,
-    "10n": rain_icon,
-    "13d": snow_icon,
-    "13n": snow_icon,
-  };
-
-  const search = async (city) => {
+  const search = useCallback(async (city) => {
     if (city === "") {
       alert("Enter city name");
       return;
@@ -60,11 +61,11 @@ const Weather = () => {
       setWeatherData(false);
       console.error("Error fetching weather data:", error);
     }
-  };
+  }, []);
 
   useEffect(() => {
     search("London");
-  }, []);
+  }, [search]);
 
   return (
     <div className='weather'>
@@ -89,7 +90,7 @@ const Weather = () => {
             <div className='col'>
               <img src={wind_icon} alt='Wind Speed' />
               <div>
-                <p>{weatherData.windSpeed} Km/h</p>
+                <p>{weatherData.windSpeed} m/s</p>
                 <span>Wind Speed</span>
               </div>
             </div>
