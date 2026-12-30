@@ -26,28 +26,44 @@ const allIcons = {
   "13n": snow_icon,
 };
 
-
 const Weather = () => {
   const inputRef = useRef();
-  const [weatherData, setWeatherData] = useState(false);
+  const requestRef = useRef();
+  const [weatherData, setWeatherData] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const search = useCallback(async (city) => {
-    if (city === "") {
-      alert("Enter city name");
+    requestRef.current?.abort();
+    const cityName = city.trim();
+    setWeatherData(null);
+    if (!cityName) {
+      setIsLoading(false);
+      setErrorMessage("Enter a city name.");
       return;
     }
 
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setErrorMessage("");
+    setIsLoading(true);
+
     try {
-      const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${import.meta.env.VITE_APP_ID}`;
-      const response = await fetch(url);
+      const params = new URLSearchParams({
+        q: cityName,
+        units: "metric",
+        appid: import.meta.env.VITE_APP_ID,
+      });
+      const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?${params}`, {
+        signal: controller.signal,
+      });
       const data = await response.json();
+      if (controller.signal.aborted) return;
 
       if (!response.ok) {
-        alert(data.message);
+        setErrorMessage(data.message || "Weather data is unavailable.");
         return;
       }
-
-      console.log(data);
 
       const icon = allIcons[data.weather[0].icon] || clear_icon;
       setWeatherData({
@@ -57,22 +73,35 @@ const Weather = () => {
         location: data.name,
         icon: icon
       });
-    } catch (error) {
-      setWeatherData(false);
-      console.error("Error fetching weather data:", error);
+    } catch {
+      if (!controller.signal.aborted) setErrorMessage("Unable to load the weather. Try again.");
+    } finally {
+      if (!controller.signal.aborted) {
+        requestRef.current = null;
+        setIsLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     search("London");
+    return () => requestRef.current?.abort();
   }, [search]);
 
   return (
     <div className='weather'>
-      <div className='search-bar'>
-        <input ref={inputRef} type="text" placeholder='Search city...' />
-        <img src={search_icon} alt="Search" onClick={() => search(inputRef.current.value)} />
-      </div>
+      <form className='search-bar' onSubmit={(event) => {
+        event.preventDefault();
+        search(inputRef.current.value);
+      }}>
+        <input ref={inputRef} type="text" aria-label="City name" placeholder='Search city...' />
+        <button type="submit" aria-label="Search">
+          <img src={search_icon} alt="" />
+        </button>
+      </form>
+
+      {isLoading && <p className='weather-status' role="status">Loading weather…</p>}
+      {errorMessage && <p className='weather-status' role="alert">{errorMessage}</p>}
 
       {weatherData && (
         <>
